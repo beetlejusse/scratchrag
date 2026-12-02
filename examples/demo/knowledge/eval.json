@@ -1,0 +1,17 @@
+[
+  { "q": "What is Paperkite?", "expect": ["projects#paperkite"] },
+  { "q": "Where is Juno based?", "expect": ["about#about"] },
+  { "q": "Which databases has Juno worked with?", "expect": ["skills#backend-and-data"] },
+  { "q": "Where does Juno work right now?", "expect": ["experience#harbourlight-studio"] },
+  { "q": "How can I contact Juno?", "expect": ["contact#contact"] },
+  {
+    "q": "What did Juno build at Copperline Logistics?",
+    "expect": ["experience#copperline-logistics"]
+  },
+  { "q": "Does Juno know Go?", "expect": ["skills#languages"] },
+  { "q": "Which project keeps houseplants alive?", "expect": ["projects#ferngrid"] },
+  { "q": "Is Juno looking for a new job?", "expect": ["about#open-to-work"] },
+  { "q": "What analytics tool did Juno make?", "expect": ["projects#loomstat"] },
+  { "q": "Which university did Juno attend?", "expect": ["about#background"] },
+  { "q": "Does Juno give talks or mentor people?", "expect": ["contact#speaking-and-mentoring"] }
+]
