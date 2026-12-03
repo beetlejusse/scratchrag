@@ -6,4 +6,8 @@ export default defineConfig({
   bot: { name: "juno-bot", tone: "friendly, concise, third person" },
   knowledgeDir: "knowledge",
   indexPath: "data/scratchrag-index.json",
+  // Any OpenAI-compatible API. With LLM_BASE_URL unset, Gemini is used.
+  llm: { baseUrl: process.env.LLM_BASE_URL, apiKey: process.env.LLM_API_KEY },
+  embeddings: { model: "gemini-embedding-001" }, // or "none" for keyword search only
+  retrieval: { k: 5, candidates: 20, mmrLambda: 0.7 },
 });
