@@ -15,4 +15,6 @@ export default defineConfig({
   },
   embeddings: { model: "gemini-embedding-001" }, // or "none" for keyword search only
   retrieval: { k: 5, candidates: 20, mmrLambda: 0.7 },
+  // The demo's knowledge is hand-written fiction, so automatic learning stays off here.
+  learn: { enabled: false },
 });
