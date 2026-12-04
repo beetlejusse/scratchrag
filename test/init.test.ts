@@ -7,7 +7,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { detectProject, initProject } from "../src/cli/init";
+import { detectProject, initProject, writeStarterFiles } from "../src/cli/init";
 import { gatherAnswers, type Prompter } from "../src/cli/questions";
 import { botName, evalFile, knowledgeFiles } from "../src/cli/templates";
 import { chunkDoc } from "../src/core/chunker";
@@ -74,12 +74,7 @@ describe("initProject", () => {
     expect(report.created).toEqual([
       "scratchrag.config.ts",
       "app/api/chat/route.ts",
-      "knowledge/about.md",
-      "knowledge/skills.md",
-      "knowledge/experience.md",
-      "knowledge/projects.md",
-      "knowledge/contact.md",
-      "knowledge/eval.json",
+      "knowledge/_README.md",
       ".env.local",
       ".env.example",
     ]);
@@ -119,12 +114,26 @@ describe("initProject", () => {
     expect(await read(".env.local")).toBe("LLM_API_KEY=key-123\n");
   });
 
-  it("never touches knowledge files that already exist", async () => {
+  it("leaves knowledge to learn: only a guide, never templates, and never touches own files", async () => {
     await freshNextApp();
     await write({ "knowledge/me.md": "# Me\n\nMine." });
-    const report = await initProject(detectProject(root), answers);
-    expect(report.unchanged).toContain("knowledge/ (already has .md files)");
+    await initProject(detectProject(root), answers);
+    expect(await read("knowledge/_README.md")).toContain("learned/");
+    expect(await read("knowledge/me.md")).toBe("# Me\n\nMine.");
     expect(existsSync(join(root, "knowledge/about.md"))).toBe(false);
+  });
+
+  it("writes starter files only as a fallback, without overwriting anything", async () => {
+    await write({ "knowledge/about.md": "# About\n\nMine." });
+    const created = await writeStarterFiles(root, answers);
+    expect(created).toEqual([
+      "knowledge/skills.md",
+      "knowledge/experience.md",
+      "knowledge/projects.md",
+      "knowledge/contact.md",
+      "knowledge/eval.json",
+    ]);
+    expect(await read("knowledge/about.md")).toBe("# About\n\nMine.");
   });
 
   it("supports src/app and JavaScript projects, and creates a missing next.config", async () => {

@@ -78,6 +78,30 @@ describe("chatStream", () => {
     expect(fake.requests[0]?.body.reasoning_effort).toBe("low");
   });
 
+  it("sends max_tokens and temperature only when set, and images as content parts", async () => {
+    fake = await startFakeLlm();
+    const image = { type: "image_url" as const, image_url: { url: "data:image/png;base64,AAAA" } };
+    await collect(
+      chatStream(
+        options(fake.baseUrl, {
+          maxTokens: 800,
+          temperature: 0,
+          messages: [{ role: "user", content: [{ type: "text", text: "What is this?" }, image] }],
+        }),
+      ),
+    );
+    const body = fake.requests[0]?.body;
+    expect(body?.max_tokens).toBe(800);
+    expect(body?.temperature).toBe(0);
+    expect(body?.messages).toEqual([
+      { role: "user", content: [{ type: "text", text: "What is this?" }, image] },
+    ]);
+
+    await collect(chatStream(options(fake.baseUrl)));
+    expect(fake.requests[1]?.body).not.toHaveProperty("max_tokens");
+    expect(fake.requests[1]?.body).not.toHaveProperty("temperature");
+  });
+
   it("reports the finish reason, e.g. when the reply was cut off", async () => {
     fake = await startFakeLlm({ finishReason: "length" });
     const { result } = await collect(chatStream(options(fake.baseUrl)));

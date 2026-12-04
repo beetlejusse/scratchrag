@@ -49,6 +49,14 @@ async function healthySite() {
     "next.config.ts": `const nextConfig = { outputFileTracingIncludes: { "/api/chat": ["./data/scratchrag-index.json"] } };`,
     ".env.local": "LLM_API_KEY=test-key\n",
     ".gitignore": ".env*\n",
+    "knowledge/learned/_cache.json": JSON.stringify({
+      version: 1,
+      fingerprint: "f",
+      createdAt: "2026-12-01T10:00:00.000Z",
+      files: [{ name: "about", title: "About", markdown: "# About\n\nAda." }],
+      images: {},
+      remote: {},
+    }),
   });
   await writeIndex(join(root, "data/scratchrag-index.json"), index());
 }
@@ -81,9 +89,18 @@ describe("runChecks", () => {
       index: "ok: 0 chunks, embeddings from test-embed, up to date",
       "chat model": "ok: test-chat answered",
       embeddings: "ok: test-embed works (4 dimensions)",
+      learn: "ok: 1 files in knowledge/learned/, last written 2026-12-01",
     });
     const paths = fake?.requests.map((r) => r.path.split("/").at(-1));
     expect(paths?.sort()).toEqual(["completions", "embeddings"]);
+  });
+
+  it("warns when learn has not written anything yet", async () => {
+    await healthySite();
+    await rm(join(root, "knowledge/learned"), { recursive: true });
+    expect(byLabel(await check()).learn).toBe(
+      "warn: nothing learned yet: run npx scratchrag learn",
+    );
   });
 
   it("flags a stale index, a keyword-only index and a missing route", async () => {

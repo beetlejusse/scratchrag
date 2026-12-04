@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>DEV Community: Mira Okafor</title>
+    <description>The latest articles on DEV Community by Mira Okafor (@miraokafor).</description>
+    <link>https://dev.to/miraokafor</link>
+    <image>
+      <url>https://media2.dev.to/dynamic/image/width=90,height=90,fit=cover,gravity=auto,format=auto/https%3A%2F%2Fdev-to-uploads.s3.amazonaws.com%2Fuploads%2Fuser%2Fprofile_image%2F123%2Fabc.png</url>
+      <title>DEV Community: Mira Okafor</title>
+      <link>https://dev.to/miraokafor</link>
+    </image>
+    <atom:link rel="self" type="application/rss+xml" href="https://dev.to/feed/miraokafor"/>
+    <language>en</language>
+    <item>
+      <title>Writing a Markdown editor in Rust: lessons from Inkwell</title>
+      <dc:creator>Mira Okafor</dc:creator>
+      <pubDate>Mon, 03 Mar 2025 09:15:00 +0000</pubDate>
+      <link>https://dev.to/miraokafor/writing-a-markdown-editor-in-rust-lessons-from-inkwell-2k1m</link>
+      <guid>https://dev.to/miraokafor/writing-a-markdown-editor-in-rust-lessons-from-inkwell-2k1m</guid>
+      <description>&lt;p&gt;I wrote &lt;a href="https://github.com/miraokafor/inkwell"&gt;Inkwell&lt;/a&gt; because every editor I tried wanted to be an IDE. Here is what Rust taught me along the way &amp;amp; what I would do differently.&lt;/p&gt;
+
+&lt;h2&gt;
+  &lt;a name="ropes" href="#ropes" class="anchor"&gt;
+  &lt;/a&gt;
+  Ropes, not strings
+&lt;/h2&gt;
+
+&lt;p&gt;A rope keeps edits in the middle of a 10&amp;nbsp;MB file fast.&lt;/p&gt;</description>
+      <category>rust</category>
+      <category>cli</category>
+      <category>markdown</category>
+    </item>
+    <item>
+      <title>Tom &amp;amp; Jerry, CSS edition</title>
+      <dc:creator>Mira Okafor</dc:creator>
+      <pubDate>Fri, 1 Nov 2024 23:59:00 -0700</pubDate>
+      <link>https://dev.to/miraokafor/tom-jerry-css-edition-4f5g</link>
+      <guid>https://dev.to/miraokafor/tom-jerry-css-edition-4f5g</guid>
+      <description>&lt;p&gt;A playful look at the cascade.&lt;/p&gt;</description>
+      <category>css</category>
+    </item>
+  </channel>
+</rss>

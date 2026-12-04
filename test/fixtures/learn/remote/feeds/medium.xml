@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0" xmlns:cc="http://cyber.law.harvard.edu/rss/creativeCommonsRssModule.html">
+    <channel>
+        <title><![CDATA[Stories by Mira Okafor on Medium]]></title>
+        <description><![CDATA[Stories by Mira Okafor on Medium]]></description>
+        <link>https://medium.com/@miraokafor?source=rss-5c1f0e2a9b3d------2</link>
+        <image>
+            <url>https://cdn-images-1.medium.com/fit/c/150/150/1*q3Zx.jpeg</url>
+            <title>Stories by Mira Okafor on Medium</title>
+            <link>https://medium.com/@miraokafor?source=rss-5c1f0e2a9b3d------2</link>
+        </image>
+        <generator>Medium</generator>
+        <lastBuildDate>Thu, 03 Dec 2026 10:21:07 GMT</lastBuildDate>
+        <atom:link href="https://medium.com/@miraokafor/feed" rel="self" type="application/rss+xml"/>
+        <webMaster><![CDATA[yourfriends@medium.com]]></webMaster>
+        <atom:link href="http://medium.superfeedr.com" rel="hub"/>
+        <item>
+            <title><![CDATA[Offline-first tide charts with service workers]]></title>
+            <link>https://medium.com/@miraokafor/offline-first-tide-charts-7d2e4c1b9a0f?source=rss-5c1f0e2a9b3d------2</link>
+            <guid isPermaLink="false">https://medium.com/p/7d2e4c1b9a0f</guid>
+            <category><![CDATA[pwa]]></category>
+            <category><![CDATA[service-worker]]></category>
+            <category><![CDATA[javascript]]></category>
+            <dc:creator><![CDATA[Mira Okafor]]></dc:creator>
+            <pubDate>Tue, 14 Oct 2025 18:02:11 GMT</pubDate>
+            <atom:updated>2025-10-15T07:40:00.120Z</atom:updated>
+            <content:encoded><![CDATA[<figure><img alt="" src="https://cdn-images-1.medium.com/max/1024/1*tW2.png" /><figcaption>Tidewatch on a phone, far from any signal</figcaption></figure><p>Sailors check the tides where there is no signal. That is why <a href="https://tidewatch.app">Tidewatch</a> keeps working offline: every chart is cached by a service worker the first time you open it.</p><h3>Caching the charts</h3><p>The service worker uses a <em>stale-while-revalidate</em> strategy &amp; stores predictions in IndexedDB.</p><pre>self.addEventListener("fetch", handle);</pre><img src="https://medium.com/_/stat?event=post.clientViewed&amp;referrerSource=full_rss&amp;postId=7d2e4c1b9a0f" width="1" height="1" alt=""><hr><p><a href="https://medium.com/harbor-notes/offline-first-tide-charts-7d2e4c1b9a0f">Offline-first tide charts with service workers</a> was originally published in <a href="https://medium.com/harbor-notes">Harbor Notes</a> on Medium, where people are continuing the conversation by highlighting and responding to this story.</p>]]></content:encoded>
+        </item>
+        <item>
+            <title><![CDATA[What I learned shipping a PWA to 10,000 sailors]]></title>
+            <link>https://medium.com/@miraokafor/what-i-learned-shipping-a-pwa-1a2b3c4d5e6f?source=rss-5c1f0e2a9b3d------2</link>
+            <guid isPermaLink="false">https://medium.com/p/1a2b3c4d5e6f</guid>
+            <category><![CDATA[pwa]]></category>
+            <category><![CDATA[product]]></category>
+            <dc:creator><![CDATA[Mira Okafor]]></dc:creator>
+            <pubDate>Sun, 02 Mar 2025 07:30:00 GMT</pubDate>
+            <atom:updated>2025-03-02T07:30:00.000Z</atom:updated>
+            <content:encoded><![CDATA[<p>Install prompts, storage quotas and the <code>&lt;meta name="theme-color"&gt;</code> tag: three things nobody told me about.</p><img src="https://medium.com/_/stat?event=post.clientViewed&amp;postId=1a2b3c4d5e6f" width="1" height="1" alt="">]]></content:encoded>
+        </item>
+    </channel>
+</rss>
