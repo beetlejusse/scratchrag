@@ -1,20 +1,30 @@
-// `scratchrag ingest`: builds the index and prints every chunk id with its token count.
+// `scratchrag ingest`: builds the index and prints every chunk id with its token count
+// and whether its embedding was new or reused from the last build.
 import { relative } from "node:path";
 import type { ScratchragConfig } from "../core/config";
 import { buildIndex } from "../core/index-file";
 
 export async function ingest(config: ScratchragConfig, cwd: string): Promise<void> {
-  const { index, indexPath, docCount } = await buildIndex(config, { cwd });
+  console.log(`\nscratchrag ingest: reading ${config.knowledgeDir}/ ...`);
+  const result = await buildIndex(config, { cwd });
+  const { index, embeddedIds } = result;
+  const embedding = index.embedModel !== null;
 
+  console.log(`${result.docCount} files\n`);
   const width = Math.max(...index.chunks.map((chunk) => chunk.id.length));
-  console.log(`\nscratchrag ingest: ${docCount} files in ${config.knowledgeDir}/\n`);
   for (const chunk of index.chunks) {
-    console.log(`  ${chunk.id.padEnd(width)}  ${String(chunk.tokens).padStart(4)} tokens`);
+    const status = embedding ? (embeddedIds.has(chunk.id) ? "  new" : "  cached") : "";
+    console.log(`  ${chunk.id.padEnd(width)}  ${String(chunk.tokens).padStart(4)} tokens${status}`);
   }
 
   const totalTokens = index.chunks.reduce((sum, chunk) => sum + chunk.tokens, 0);
-  console.log(
-    `\n${index.chunks.length} chunks, ${totalTokens.toLocaleString("en-US")} tokens (BM25-only, no embeddings)`,
-  );
-  console.log(`Wrote ${relative(cwd, indexPath).replace(/\\/g, "/")}\n`);
+  console.log(`\n${index.chunks.length} chunks, ${totalTokens.toLocaleString("en-US")} tokens`);
+  if (embedding) {
+    console.log(
+      `Embeddings: ${embeddedIds.size} new, ${result.cachedCount} cached (${index.embedModel}, ${index.dims} dimensions)`,
+    );
+  } else {
+    console.log(`Embeddings: none, keyword-only (BM25) index: ${result.bm25OnlyReason}`);
+  }
+  console.log(`Wrote ${relative(cwd, result.indexPath).replace(/\\/g, "/")}\n`);
 }

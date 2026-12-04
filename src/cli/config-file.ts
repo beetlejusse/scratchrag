@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseConfig, type ScratchragConfig } from "../core/config";
 
-const CONFIG_NAMES = [
+export const CONFIG_NAMES = [
   "scratchrag.config.ts",
   "scratchrag.config.mts",
   "scratchrag.config.js",
@@ -28,11 +28,33 @@ export function findConfigFile(cwd: string, explicitPath?: string): string {
   );
 }
 
+/**
+ * Import `path`, hiding one harmless Node warning. Next.js apps have no "type": "module"
+ * in package.json, so Node notices the config's `import`/`export`, loads it as ESM anyway,
+ * and warns about the guesswork. Every other warning still prints.
+ */
+async function importQuietly(path: string): Promise<{ default?: unknown }> {
+  const emitWarning = process.emitWarning;
+  process.emitWarning = ((warning: string | Error, ...rest: unknown[]) => {
+    // Called as emitWarning(warning, { code }) or emitWarning(warning, type, code).
+    const [options, code] = rest;
+    const warningCode =
+      options && typeof options === "object" && "code" in options ? options.code : code;
+    if (warningCode === "MODULE_TYPELESS_PACKAGE_JSON") return;
+    (emitWarning as (...args: unknown[]) => void).call(process, warning, ...rest);
+  }) as typeof process.emitWarning;
+  try {
+    return (await import(pathToFileURL(path).href)) as { default?: unknown };
+  } finally {
+    process.emitWarning = emitWarning;
+  }
+}
+
 /** Import the config file and validate its default export. */
 export async function loadConfigFile(path: string): Promise<ScratchragConfig> {
   let mod: { default?: unknown };
   try {
-    mod = (await import(pathToFileURL(path).href)) as { default?: unknown };
+    mod = await importQuietly(path);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ERR_UNKNOWN_FILE_EXTENSION") {
       throw new Error(

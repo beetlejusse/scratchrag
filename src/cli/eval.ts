@@ -1,6 +1,6 @@
 // `scratchrag eval [--verbose]`: runs <knowledgeDir>/eval.json against the index and
-// prints Hit@1/3/5 and MRR per search method, then every question that missed the
-// top 3 together with the 3 chunk ids that came back instead.
+// prints Hit@1/3/5 and MRR for each search method (bm25, vector, hybrid), then every
+// question that missed the top 3 together with the 3 chunk ids that came back instead.
 import { join, resolve } from "node:path";
 import type { ScratchragConfig } from "../core/config";
 import {
@@ -11,7 +11,7 @@ import {
   loadEvalCases,
 } from "../core/eval";
 import { loadIndex } from "../core/index-file";
-import { Retriever } from "../core/retriever";
+import { Retriever, type SearchMode } from "../core/retriever";
 
 const percent = (value: number) => `${(value * 100).toFixed(1)}%`.padStart(7);
 
@@ -41,18 +41,27 @@ export async function runEval(
   const index = await loadIndex(resolve(cwd, config.indexPath));
   const evalPath = join(resolve(cwd, config.knowledgeDir), "eval.json");
   const cases = await loadEvalCases(evalPath);
-  const retriever = new Retriever(index, { aliases: config.retrieval.aliases });
 
-  const methods = [
-    {
-      name: "bm25",
-      search: (q: string) => retriever.search(q, { k: EVAL_DEPTH }).map((hit) => hit.chunk.id),
-    },
-  ];
-  const rows = methods.map((m) => ({ name: m.name, report: evaluate(cases, m.search) }));
+  // Collect warnings instead of printing one per question.
+  const warnings = new Set<string>();
+  const retriever = Retriever.fromConfig(index, config, {
+    onWarning: (message) => warnings.add(message),
+  });
+
+  const modes: SearchMode[] = retriever.hasEmbeddings ? ["bm25", "vector", "hybrid"] : ["bm25"];
+  const rows: { name: string; report: EvalReport }[] = [];
+  for (const mode of modes) {
+    const search = async (q: string) =>
+      (await retriever.search(q, { mode, k: EVAL_DEPTH })).map((hit) => hit.chunk.id);
+    rows.push({ name: mode, report: await evaluate(cases, search) });
+  }
 
   console.log(`\nscratchrag eval: ${cases.length} questions, ${index.chunks.length} chunks\n`);
   printTable(rows);
+  if (!retriever.hasEmbeddings) {
+    console.log("\n(The index has no embeddings, so only keyword search was measured.)");
+  }
+  for (const warning of warnings) console.log(`\n! ${warning}`);
 
   for (const { name, report } of rows) {
     const shown = options.verbose
