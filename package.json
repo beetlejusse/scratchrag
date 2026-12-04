@@ -1,8 +1,20 @@
 {
   "name": "scratchrag",
-  "version": "0.0.0",
-  "description": "A retrieval-augmented generation (RAG) agent written from scratch in TypeScript.",
-  "private": true,
+  "version": "0.1.0",
+  "description": "An AI assistant for your portfolio: a RAG agent written from scratch, answering questions about you from your own Markdown files.",
+  "license": "MIT",
+  "keywords": [
+    "rag",
+    "ai",
+    "chatbot",
+    "assistant",
+    "portfolio",
+    "nextjs",
+    "react",
+    "bm25",
+    "embeddings",
+    "gemini"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.18"
@@ -35,7 +47,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",
-    "format": "biome check --write ."
+    "format": "biome check --write .",
+    "prepublishOnly": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
   },
   "peerDependencies": {
     "next": ">=15",
@@ -52,6 +65,11 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
     "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "happy-dom": "^21.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsup": "^9.0.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
