@@ -15,7 +15,7 @@ describe("firstHitRank", () => {
 });
 
 describe("evaluate", () => {
-  it("computes Hit@1, Hit@3, Hit@5 and MRR", () => {
+  it("computes Hit@1, Hit@3, Hit@5 and MRR", async () => {
     const ranked: Record<string, string[]> = {
       first: ["a#x", "b", "c"], // rank 1
       third: ["b", "c", "a#x"], // rank 3
@@ -23,7 +23,7 @@ describe("evaluate", () => {
       missing: ["b", "c", "d"], // not found
     };
     const cases = Object.keys(ranked).map((q) => ({ q, expect: ["a#"] }));
-    const report = evaluate(cases, (q) => ranked[q] ?? []);
+    const report = await evaluate(cases, async (q) => ranked[q] ?? []);
 
     expect(report.results.map((r) => r.rank)).toEqual([1, 3, 5, null]);
     expect(report.hitAt1).toBe(0.25);
