@@ -1,3 +1,2 @@
-// Public exports for "scratchrag/next": the Next.js route handler factory.
-// Nothing is exported yet; createChatHandler() arrives in milestone M6.
-export {};
+// Public exports for "scratchrag/next": the chat route handler factory.
+export { type ChatHandlerOptions, clientIp, createChatHandler } from "./handler";
