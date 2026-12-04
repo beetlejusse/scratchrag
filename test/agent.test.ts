@@ -46,6 +46,7 @@ async function setup(
     maxSteps?: number;
     historyTurns?: number;
     fallbackChatModel?: string;
+    retries?: number;
   } = {},
 ) {
   fake = await startFakeLlm(fakeOptions);
@@ -56,7 +57,7 @@ async function setup(
       apiKey: "apiKey" in overrides ? overrides.apiKey : "test-key",
       chatModel: "test-chat",
       fallbackChatModel: overrides.fallbackChatModel,
-      retries: 0, // retry timing is tested in llm.test.ts; keep these tests instant
+      retries: overrides.retries ?? 0, // retry timing is tested in llm.test.ts
     },
     agent: { maxSteps: overrides.maxSteps ?? 4, historyTurns: overrides.historyTurns ?? 8 },
   });
@@ -246,6 +247,25 @@ describe("runAgent", () => {
     expect(chatBodies(fake).map((b) => b.model)).toEqual(["test-chat", "backup-chat"]);
     expect(String(onError.mock.calls[0]?.[0])).toContain("HTTP 503"); // the switch is logged
     expect(events.some((e) => e.type === "error")).toBe(false);
+  });
+
+  it("switches at once, without retrying, when the main model's quota is used up", async () => {
+    const quota = { status: 429, body: '{"error":{"message":"You exceeded your current quota."}}' };
+    const { config, retriever, fake } = await setup(
+      {
+        failWhen: (body) => (body.model === "test-chat" ? quota : undefined),
+        chat: (body) => [`Answered by ${String(body.model)}.`],
+      },
+      { fallbackChatModel: "backup-chat", retries: 2 },
+    );
+    const started = Date.now();
+    const events = await collect(
+      runAgent({ messages: ask("Where?"), config, retriever, onError: () => {} }),
+    );
+
+    expect(text(events)).toBe("Answered by backup-chat.");
+    expect(chatBodies(fake).map((b) => b.model)).toEqual(["test-chat", "backup-chat"]);
+    expect(Date.now() - started).toBeLessThan(800); // two retries would wait ~3s
   });
 
   it("does not switch models for errors another model cannot fix", async () => {

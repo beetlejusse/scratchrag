@@ -125,6 +125,14 @@ describe("runChecks", () => {
     expect(checks[".gitignore"]).toMatch(/^fail: .env.local is not ignored/);
   });
 
+  it("accepts the index being rebuilt by a prebuild script", async () => {
+    await healthySite();
+    await write({
+      "package.json": `{ "scripts": { "prebuild": "scratchrag ingest", "build": "next build" }, "dependencies": { "next": "16" } }`,
+    });
+    expect(byLabel(await check())["build script"]).toBe("ok: rebuilds the index on every build");
+  });
+
   it("notices a missing index and an embedding model with different dimensions", async () => {
     await healthySite();
     await writeIndex(join(root, "data/scratchrag-index.json"), index({ dims: 8 }));
@@ -143,6 +151,9 @@ describe("explain", () => {
     );
     expect(explain(error(403), "m", "x")).toMatch(/key was rejected/);
     expect(explain(error(429), "m", "x")).toMatch(/rate-limited/);
+    expect(explain(error(429, "You exceeded your current quota"), "m", "llm.chatModel")).toBe(
+      "m is out of quota (free tiers reset daily): try later, or set llm.chatModel to another model",
+    );
     expect(explain(error(503), "m", "x")).toBe(
       "m is busy right now (HTTP 503): try again in a minute",
     );

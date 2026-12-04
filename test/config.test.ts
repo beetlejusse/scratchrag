@@ -35,7 +35,7 @@ describe("config", () => {
     expect(config.llm).toEqual({
       baseUrl: GEMINI_BASE_URL,
       apiKey: undefined,
-      chatModel: "gemini-3.5-flash",
+      chatModel: "gemini-3.5-flash-lite",
       retries: 2,
     });
     expect(config.embeddings).toEqual({ model: "gemini-embedding-001" });
@@ -64,7 +64,7 @@ describe("config", () => {
     expect(config.llm).toEqual({
       baseUrl: GEMINI_BASE_URL,
       apiKey: undefined,
-      chatModel: "gemini-3.5-flash",
+      chatModel: "gemini-3.5-flash-lite",
       retries: 2,
     });
   });

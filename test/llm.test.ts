@@ -1,7 +1,13 @@
 // Tests for embed() against the local fake API: request shape, batching, re-sorting
 // by index, auth header, errors that carry the status and the body, and retries.
 import { afterEach, describe, expect, it } from "vitest";
-import { EMBED_BATCH_SIZE, embed, LlmApiError, retryDelay } from "../src/core/llm";
+import {
+  EMBED_BATCH_SIZE,
+  embed,
+  isQuotaExhausted,
+  LlmApiError,
+  retryDelay,
+} from "../src/core/llm";
 import { charVector, type FakeLlm, startFakeLlm } from "./fake-llm";
 
 let fake: FakeLlm | undefined;
@@ -93,6 +99,22 @@ describe("retries", () => {
     const options = { baseUrl: fake.baseUrl, model: "m", retries: 1, retryDelayMs: 1 };
     await expect(embed(["a"], options)).rejects.toThrow("HTTP 429 (after 2 tries): slow down");
     expect(fake.requests).toHaveLength(2);
+  });
+
+  it("does not retry a used-up quota, which no short wait can fix", async () => {
+    const gemini = `[{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details."}}]`;
+    fake = await startFakeLlm({ failWith: { status: 429, body: gemini } });
+    const options = { baseUrl: fake.baseUrl, model: "m", retries: 2, retryDelayMs: 1 };
+    await expect(embed(["a"], options)).rejects.toThrow("HTTP 429: [{");
+    expect(fake.requests).toHaveLength(1);
+  });
+
+  it("recognises quota errors from Gemini and OpenAI, but not plain rate limits", () => {
+    expect(isQuotaExhausted("You exceeded your current quota, please check your plan")).toBe(true);
+    expect(isQuotaExhausted('{"error":{"code":"insufficient_quota"}}')).toBe(true);
+    expect(isQuotaExhausted("Rate limit reached for requests. Please try again in 2s.")).toBe(
+      false,
+    );
   });
 
   it("never retries errors that cannot fix themselves", async () => {
