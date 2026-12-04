@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "An AI assistant for your portfolio: a RAG agent written from scratch, answering questions about you from your own Markdown files.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/beetlejusse/scratchrag.git"
+  },
   "keywords": [
     "rag",
     "ai",
@@ -24,7 +28,7 @@
     "dist"
   ],
   "bin": {
-    "scratchrag": "./dist/cli.js"
+    "scratchrag": "dist/cli.js"
   },
   "exports": {
     ".": {

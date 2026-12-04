@@ -109,8 +109,12 @@ This is what `init` does, if you prefer to do it yourself:
   running instance counts separately: the real limit is per instance. Pass
   `createChatHandler(config, { rateLimiter })` to use a shared store instead.
 - **Busy AI service:** 429/5xx/network errors are retried twice (about 1 s, then 2 s)
-  before the answer starts; if `llm.fallbackChatModel` is set, it takes over when the
-  main model stays busy.
+  before the answer starts. A used-up quota is not retried, since no short wait fixes it.
+  If `llm.fallbackChatModel` is set, it takes over when the main model stays busy or is out
+  of quota.
+- **Models:** `init` sets `gemini-3.5-flash-lite` as the main model and
+  `gemini-3.5-flash` as the backup. On Gemini's free tier, `gemini-3.5-flash` allows only
+  20 requests a day, so it is better kept as the backup.
 - **Question log (opt-in):** set `onQuestion(question, answer)` in the config to record
   questions yourself. scratchrag never stores visitor data.
 
