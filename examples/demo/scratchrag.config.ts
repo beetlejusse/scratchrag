@@ -7,7 +7,12 @@ export default defineConfig({
   knowledgeDir: "knowledge",
   indexPath: "data/scratchrag-index.json",
   // Any OpenAI-compatible API. With LLM_BASE_URL unset, Gemini is used.
-  llm: { baseUrl: process.env.LLM_BASE_URL, apiKey: process.env.LLM_API_KEY },
+  llm: {
+    baseUrl: process.env.LLM_BASE_URL,
+    apiKey: process.env.LLM_API_KEY,
+    chatModel: "gemini-3.5-flash",
+    fallbackChatModel: "gemini-3.5-flash-lite", // used only if the main model stays busy
+  },
   embeddings: { model: "gemini-embedding-001" }, // or "none" for keyword search only
   retrieval: { k: 5, candidates: 20, mmrLambda: 0.7 },
 });

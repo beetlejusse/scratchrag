@@ -1,0 +1,80 @@
+/* Demo styles. The --scratchrag-* variables theme AskInline and AskWidget to match. */
+:root {
+  color-scheme: dark;
+  --scratchrag-bg: #10141b;
+  --scratchrag-fg: #e6edf3;
+  --scratchrag-accent: #7ee787;
+  --scratchrag-dim: #8b949e;
+  --scratchrag-border: #30363d;
+}
+
+body {
+  margin: 0;
+  background: #0b0e13;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 760px;
+  margin: 3rem auto 6rem;
+  padding: 0 1rem;
+}
+
+code {
+  color: #7ee787;
+}
+
+.terminal {
+  border: 1px solid #30363d;
+  border-radius: 8px;
+  padding: 1rem;
+  background: #0d1117;
+}
+
+.terminal p,
+.terminal pre {
+  margin: 0 0 0.25em;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.terminal-entry {
+  margin-bottom: 0.75rem;
+}
+
+.terminal-prompt {
+  color: #7ee787;
+}
+
+.terminal-line {
+  display: flex;
+  gap: 1ch;
+}
+
+.terminal-line input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+}
+
+.terminal-line input:focus-visible {
+  outline: 1px solid #7ee787;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

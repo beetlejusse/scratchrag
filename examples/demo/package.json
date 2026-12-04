@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "prebuild": "scratchrag ingest",
     "build": "next build",
     "start": "next start",
     "ingest": "scratchrag ingest",
