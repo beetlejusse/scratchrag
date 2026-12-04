@@ -10,6 +10,7 @@ import { dirname, join } from "node:path";
 import { parseEnv } from "node:util";
 import { CONFIG_NAMES, findConfigFile, loadConfigFile } from "./config-file";
 import { loadEnvFiles } from "./env";
+import { isGitIgnored } from "./git";
 import { ingest } from "./ingest";
 import {
   addIngestToBuild,
@@ -167,7 +168,7 @@ export async function initProject(project: Project, answers: InitAnswers): Promi
   } else {
     await create(".env.example", ENV_EXAMPLE);
   }
-  await updateGitignore(at(".gitignore"), report);
+  await updateGitignore(project.root, report);
 
   // Edits to the site's own files.
   await edit(
@@ -223,12 +224,18 @@ async function setEnvKey(root: string, key: string, report: InitReport): Promise
   report.edited.push(".env.local: added LLM_API_KEY");
 }
 
-/** Keep .env.local and the generated index out of git. */
-async function updateGitignore(path: string, report: InitReport): Promise<void> {
+/**
+ * Keep .env.local and the generated index out of git. Git is asked first, since a parent
+ * folder's .gitignore (in a monorepo) may already cover them; otherwise .gitignore is read.
+ */
+async function updateGitignore(root: string, report: InitReport): Promise<void> {
+  const path = join(root, ".gitignore");
   const text = existsSync(path) ? await readFile(path, "utf8") : "";
+  const envIgnored = isGitIgnored(root, ".env.local") ?? ignoresEnvLocal(text);
+  const indexIgnored = isGitIgnored(root, INDEX_PATH) ?? text.includes(INDEX_PATH);
   const missing = [
-    ...(ignoresEnvLocal(text) ? [] : [".env.local"]),
-    ...(text.includes(INDEX_PATH) ? [] : [`/${INDEX_PATH}`]),
+    ...(envIgnored ? [] : [".env.local"]),
+    ...(indexIgnored ? [] : [`/${INDEX_PATH}`]),
   ];
   if (missing.length === 0) {
     report.unchanged.push(".gitignore (already set up)");

@@ -28,8 +28,8 @@ export default defineConfig({
   // Any OpenAI-compatible API works. Without a baseUrl, Google Gemini is used.
   llm: {
     apiKey: process.env.LLM_API_KEY,
-    chatModel: "gemini-3.5-flash",
-    fallbackChatModel: "gemini-3.5-flash-lite", // used only when the main model is busy
+    chatModel: "gemini-3.5-flash-lite", // fast, with a generous free daily quota
+    fallbackChatModel: "gemini-3.5-flash", // used only when the main model is busy or out of quota
   },
   embeddings: { model: "gemini-embedding-001" }, // or "none" for keyword search only
 });

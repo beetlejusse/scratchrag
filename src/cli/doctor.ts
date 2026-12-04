@@ -7,10 +7,11 @@ import { readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { ScratchragConfig } from "../core/config";
 import { readIndexFile } from "../core/index-file";
-import { chatStream, embed, LlmApiError, RETRYABLE_STATUSES } from "../core/llm";
+import { chatStream, embed, isQuotaExhausted, LlmApiError, RETRYABLE_STATUSES } from "../core/llm";
 import type { RagIndex } from "../core/types";
 import { findConfigFile, loadConfigFile } from "./config-file";
 import { loadEnvFiles } from "./env";
+import { isGitIgnored } from "./git";
 import { ignoresEnvLocal } from "./project-edits";
 import { KEY_URL } from "./questions";
 
@@ -129,7 +130,11 @@ export function explain(error: unknown, model: string, setting: string): string 
     if (status === 401 || status === 403 || (status === 400 && /api key/i.test(message))) {
       return "the API key was rejected: check LLM_API_KEY";
     }
-    if (status === 429) return "rate-limited or out of quota right now: try again later";
+    if (status === 429) {
+      return isQuotaExhausted(message)
+        ? `${model} is out of quota (free tiers reset daily): try later, or set ${setting} to another model`
+        : "rate-limited right now: try again in a minute";
+    }
     if (RETRYABLE_STATUSES.has(status)) {
       return `${model} is busy right now (HTTP ${status}): try again in a minute`;
     }
@@ -154,8 +159,9 @@ function siteChecks(config: ScratchragConfig, cwd: string): Check[] {
     : null;
   const checks: Check[] = [];
 
-  const envLocal = read(".env.local");
-  if (envLocal !== null && !ignoresEnvLocal(read(".gitignore") ?? "")) {
+  // Ask git when possible: a parent folder's .gitignore may be the one that covers it.
+  const envIgnored = isGitIgnored(cwd, ".env.local") ?? ignoresEnvLocal(read(".gitignore") ?? "");
+  if (read(".env.local") !== null && !envIgnored) {
     checks.push(
       fail(".gitignore", ".env.local is not ignored: add it, or your key could be committed"),
     );
@@ -183,8 +189,10 @@ function siteChecks(config: ScratchragConfig, cwd: string): Check[] {
         ),
   );
 
+  // `"build": "scratchrag ingest && next build"` or `"prebuild": "scratchrag ingest"`.
+  const buildScripts = `${pkg.scripts?.prebuild ?? ""} ${pkg.scripts?.build ?? ""}`;
   checks.push(
-    pkg.scripts?.build?.includes("scratchrag ingest")
+    buildScripts.includes("scratchrag ingest")
       ? ok("build script", "rebuilds the index on every build")
       : warn("build script", `does not run scratchrag ingest: deploys won't rebuild the index`),
   );

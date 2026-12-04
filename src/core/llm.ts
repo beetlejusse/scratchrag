@@ -2,7 +2,8 @@
 // with plain fetch: no SDK. embed() turns texts into vectors via POST /embeddings in
 // batches of 32; chatStream() streams a chat reply from POST /chat/completions as text
 // deltas plus any tool calls, rebuilt from their streamed fragments. Busy or temporary
-// failures (429, 5xx, network) are retried with backoff before giving up. Errors carry
+// failures (429, 5xx, network) are retried with backoff before giving up, except a
+// used-up quota, which no short wait can fix. Errors carry
 // the HTTP status and the start of the response body, so a bad key is easy to diagnose.
 import { z } from "zod";
 import { SseParser } from "./sse";
@@ -28,6 +29,16 @@ export class LlmApiError extends Error {
 
 /** Statuses that usually fix themselves: rate limited, server error, overloaded, timeouts. */
 export const RETRYABLE_STATUSES: ReadonlySet<number> = new Set([429, 500, 502, 503, 504]);
+
+/**
+ * True when an error says the plan's quota is used up, rather than "slow down". Gemini and
+ * OpenAI both answer "You exceeded your current quota" (OpenAI adds "insufficient_quota").
+ * Quotas reset after a minute or a day, so retrying within seconds cannot help: better to
+ * fail fast and let the agent switch to its fallback model.
+ */
+export function isQuotaExhausted(errorText: string): boolean {
+  return /exceeded your current quota|insufficient_quota/i.test(errorText);
+}
 
 /** Never wait longer than this between retries, whatever the server asks. */
 const MAX_RETRY_DELAY_MS = 5000;
@@ -103,13 +114,13 @@ async function post(
 
     if (response.ok) return response;
 
-    if (canRetry && RETRYABLE_STATUSES.has(response.status)) {
-      await response.body?.cancel().catch(() => {});
+    // Read the error first: a used-up quota is not worth a retry, however long we wait.
+    const text = await response.text().catch(() => "");
+    if (canRetry && RETRYABLE_STATUSES.has(response.status) && !isQuotaExhausted(text)) {
       await sleep(retryDelay(attempt, response.headers.get("retry-after"), baseDelayMs), signal);
       continue;
     }
 
-    const text = await response.text().catch(() => "");
     const hint =
       response.status === 401 || response.status === 403
         ? "\nCheck the API key (llm.apiKey in scratchrag.config.ts)."

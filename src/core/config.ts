@@ -27,9 +27,12 @@ const llmSchema = z.object({
     .string()
     .optional()
     .transform((key) => key?.trim() || undefined),
-  /** Model that writes the answers. */
-  chatModel: z.string().min(1).default("gemini-3.5-flash"),
-  /** Optional backup model, used when the main one is still busy after retries. */
+  /**
+   * Model that writes the answers. Flash-lite by default: its free tier allows far more
+   * requests a day than gemini-3.5-flash (20), and it is plenty for short grounded answers.
+   */
+  chatModel: z.string().min(1).default("gemini-3.5-flash-lite"),
+  /** Optional backup model, used when the main one is busy or out of quota. */
   fallbackChatModel: z.string().min(1).optional(),
   /** How many times to retry a busy or temporary API error (429, 5xx, network) before giving up. */
   retries: z.number().int().min(0).max(5).default(2),
