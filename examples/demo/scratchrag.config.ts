@@ -10,8 +10,8 @@ export default defineConfig({
   llm: {
     baseUrl: process.env.LLM_BASE_URL,
     apiKey: process.env.LLM_API_KEY,
-    chatModel: "gemini-3.5-flash",
-    fallbackChatModel: "gemini-3.5-flash-lite", // used only if the main model stays busy
+    chatModel: "gemini-3.5-flash-lite", // fast, with a generous free daily quota
+    fallbackChatModel: "gemini-3.5-flash", // used only if the main model is busy or out of quota
   },
   embeddings: { model: "gemini-embedding-001" }, // or "none" for keyword search only
   retrieval: { k: 5, candidates: 20, mmrLambda: 0.7 },
