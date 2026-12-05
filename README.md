@@ -23,27 +23,66 @@ npx scratchrag init
 `init` asks for your name, your email and an API key (a free
 [Gemini key](https://aistudio.google.com/apikey) works), then sets everything up:
 
-- creates `scratchrag.config.ts`, the chat route `app/api/chat/route.ts`, and a
-  `knowledge/` folder with one template per topic (about, skills, experience, projects,
-  contact);
+- creates `scratchrag.config.ts` and the chat route `app/api/chat/route.ts`;
 - saves the key in `.env.local` and makes sure git ignores it;
-- adds `<AskWidget />` to your root layout, makes `npm run build` rebuild the index, and
-  adds one line to `next.config` so the index is deployed with the route;
-- builds the index.
+- adds `<AskWidget />` to your root layout, makes `npm run build` rebuild the knowledge and
+  the index, and adds one line to `next.config` so the index is deployed with the route;
+- **learns about you** (see below) and builds the index.
 
 It never overwrites a file. If one of your files looks unusual, it prints the lines to add
 by hand instead of guessing.
 
-Then:
-
-1. Write about yourself in `knowledge/*.md`. The comments in each file say what to add.
-   Run `npx scratchrag ingest` after editing.
-2. Run `npm run dev` and press Ctrl/Cmd+K.
-3. When you deploy, add `LLM_API_KEY` to your host's environment variables (on Vercel:
-   Settings, then Environment Variables). Without it, the live site cannot answer.
+Then run `npm run dev` and press Ctrl/Cmd+K. There is nothing to write by hand. When you
+deploy, add `LLM_API_KEY` to your host's environment variables (on Vercel: Settings, then
+Environment Variables): the build uses it to learn and the live site uses it to answer.
 
 If anything is off, `npx scratchrag doctor` checks the whole setup, makes one real call to
 each model, and says how to fix each problem.
+
+## How it learns about you
+
+`scratchrag learn` writes the bot's knowledge files for you, into `knowledge/learned/`. It
+runs inside every `scratchrag ingest`, so every build picks up what changed on your site,
+GitHub or blog. It only calls the AI when that material actually changed: everything it
+reads is fingerprinted, and an unchanged fingerprint reuses the last files.
+
+1. **Collect.** It reads, automatically:
+   - your site's own files that git tracks: Markdown/MDX, data files, the text inside your
+     components, HTML, and documents (PDF, Word, PowerPoint, Excel, OpenDocument, RTF);
+   - your public env values (`NEXT_PUBLIC_*` and the equivalents of other frameworks, which
+     your site already sends to every browser), so `process.env.NEXT_PUBLIC_EMAIL` becomes
+     your email. Secret values are never read;
+   - your GitHub profile, repositories, READMEs and merged pull requests to other projects,
+     found from the links on your site;
+   - your blog posts, from Medium, dev.to, Hashnode, Substack or any RSS/Atom feed;
+   - the pages of your live site (following its sitemap, respecting `robots.txt`);
+   - documents you link to, such as a resume on Google Drive, Google Docs or Dropbox;
+   - images in your project that hold facts, such as certificates (read by the vision model).
+2. **Write.** One call to the chat model writes topic files (about, experience, education,
+   skills, projects, open source, writing, certifications, contact...), told to use only
+   facts from that material.
+3. **Check.** Every sentence is checked against the material: each name, number, date, link
+   and email must appear in it. Sentences that fail are removed and listed in
+   `knowledge/learned/_learn-report.md`.
+
+It never fails your build: if a source or the AI is unavailable, the last files stay.
+
+- Want the bot to know more? Add your own `.md` files to `knowledge/` (never overwritten),
+  or list extra sources in the config: `learn: { sources: ["https://...", "docs/cv.pdf"] }`.
+- Something it should not read? `learn: { exclude: ["content/drafts"] }`, or
+  `github: false` / `siteUrl: false` to skip those sources.
+- Rewrite everything now: `npx scratchrag learn`. Turn learning off: `learn: { enabled: false }`.
+- GitHub allows 60 requests an hour without a token, which shared build machines can run
+  out of. Set a `GITHUB_TOKEN` env variable (no scopes needed) to raise that; it is only ever
+  sent to `api.github.com`. Without it, a refused GitHub reuses what was learned last time.
+
+Everything `learn` reads is sent to your AI provider to write the files. It only reads files
+git tracks, public env values and public web pages, never `.env` secrets, and it masks
+anything shaped like a key or token (`ghp_…`, `sk-…`, private keys) before sending.
+
+PDFs are read with [unpdf](https://github.com/unjs/unpdf), the one library scratchrag uses
+for files. Office and OpenDocument files are read from scratch (they are ZIP archives of
+XML). Both are loaded only by the CLI, never by your site.
 
 **Requirements:** Node.js 22.18 or newer (also on your host), Next.js 15+ with the App
 Router, React 19.
