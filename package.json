@@ -1,6 +1,6 @@
 {
   "name": "scratchrag",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "An AI assistant for your portfolio: a RAG agent written from scratch, answering questions about you from your own Markdown files.",
   "license": "MIT",
   "repository": {
