@@ -1,10 +1,18 @@
-// `scratchrag ingest`: builds the index and prints every chunk id with its token count
-// and whether its embedding was new or reused from the last build.
+// `scratchrag ingest`: first refreshes the learned knowledge files (learn only calls the AI
+// when the site, GitHub, blog or documents changed), then builds the index and prints every
+// chunk id with its token count and whether its embedding was new or reused. `learn` is the
+// same with `relearn`, which rewrites the knowledge files even when nothing changed.
 import { relative } from "node:path";
 import type { ScratchragConfig } from "../core/config";
 import { buildIndex } from "../core/index-file";
+import { runLearnStep } from "./learn-command";
 
-export async function ingest(config: ScratchragConfig, cwd: string): Promise<void> {
+export async function ingest(
+  config: ScratchragConfig,
+  cwd: string,
+  options: { relearn?: boolean } = {},
+): Promise<void> {
+  await runLearnStep(config, cwd, { force: options.relearn ?? false });
   console.log(`\nscratchrag ingest: reading ${config.knowledgeDir}/ ...`);
   const result = await buildIndex(config, { cwd });
   const { index, embeddedIds } = result;

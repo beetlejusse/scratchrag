@@ -204,8 +204,14 @@ export interface WireToolCall {
   extra_content?: unknown;
 }
 
+/** One part of a multimodal user message: text, or an image as an https or data: URL. */
+export type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } };
+
 export type ChatMessage =
-  | { role: "system" | "user"; content: string }
+  | { role: "system"; content: string }
+  | { role: "user"; content: string | ContentPart[] }
   | { role: "assistant"; content: string | null; tool_calls?: WireToolCall[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
@@ -233,6 +239,10 @@ export interface ChatOptions extends ApiSettings {
   toolChoice?: "auto" | "none" | undefined;
   /** Sent as `reasoning_effort` for models that think before answering. */
   reasoningEffort?: string | undefined;
+  /** Upper limit on the reply length in tokens (`max_tokens`). Default: the model's own. */
+  maxTokens?: number | undefined;
+  /** Sampling temperature. Low values (0.2) keep the model close to its material. */
+  temperature?: number | undefined;
   signal?: AbortSignal | undefined;
 }
 
@@ -372,6 +382,8 @@ export async function* chatStream(options: ChatOptions): AsyncGenerator<string, 
     stream: true,
     ...(hasTools ? { tools: options.tools, tool_choice: options.toolChoice ?? "auto" } : {}),
     ...(options.reasoningEffort ? { reasoning_effort: options.reasoningEffort } : {}),
+    ...(options.maxTokens !== undefined ? { max_tokens: options.maxTokens } : {}),
+    ...(options.temperature !== undefined ? { temperature: options.temperature } : {}),
   };
   const response = await post(url, body, options, options.signal);
   if (!response.body) throw new LlmApiError(`${url} returned an empty body`);

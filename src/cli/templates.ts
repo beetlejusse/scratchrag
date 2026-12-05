@@ -126,6 +126,22 @@ export function evalFile(owner: Owner): string {
   return `[\n${cases.map((c) => `  ${JSON.stringify(c)}`).join(",\n")}\n]\n`;
 }
 
+/** The guide `init` puts in the knowledge folder ("_" keeps it out of the bot's knowledge). */
+export const KNOWLEDGE_README = `<!-- Not part of the bot's knowledge: files starting with "_" are skipped. -->
+
+# The knowledge folder
+
+Everything in this folder (except files starting with "_") is what your site's assistant knows.
+
+- \`learned/\` is written automatically by \`scratchrag learn\` from your site's files, its public
+  env values, GitHub, blog feeds, the live site, documents such as your resume, and images. It is
+  refreshed on every build when those change, so edits there would be replaced.
+- Add your own \`.md\` files here for anything else the bot should know (one topic per file, with
+  \`## \` sections). They are never overwritten.
+- \`learned/_learn-report.md\` lists the sources used and any sentence that was removed because
+  the sources did not support it.
+`;
+
 export const ENV_EXAMPLE = `# scratchrag: the API key of your AI provider (Google Gemini by default).
 # Put the real key in .env.local, and in your host's environment variables when deploying.
 LLM_API_KEY=

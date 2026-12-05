@@ -82,6 +82,28 @@ const limitsSchema = z.object({
 /** Called after each answered question. Lets a site log questions; scratchrag stores nothing. */
 export type OnQuestion = (question: string, answer: string) => void | Promise<void>;
 
+const learnSchema = z.object({
+  /**
+   * Write knowledge files automatically (into <knowledgeDir>/learned/) from what already
+   * describes the owner: the site's files, public env values, GitHub, blog feeds, the live
+   * site, documents such as a resume, and images. Runs on every ingest, but only calls the
+   * AI when that material changed.
+   */
+  enabled: z.boolean().default(true),
+  /** Extra sources: URLs (pages, feeds, documents) or files and folders in the project. */
+  sources: z.array(z.string().min(1)).default([]),
+  /** Project paths to leave out (relative to the project root, e.g. "content/drafts"). */
+  exclude: z.array(z.string().min(1)).default([]),
+  /** GitHub username, instead of the one found automatically; false skips GitHub. */
+  github: z.union([z.string().min(1), z.literal(false)]).optional(),
+  /** The live site's URL, instead of the one found automatically; false skips crawling. */
+  siteUrl: z.union([z.url(), z.literal(false)]).optional(),
+  /** Read images (certificates, screenshots) with the chat model's vision. */
+  images: z.boolean().default(true),
+  /** Model that writes the knowledge files. Default: llm.chatModel. */
+  model: z.string().min(1).optional(),
+});
+
 // `.prefault({})` runs an omitted block through its schema as `{}`, so each field's own
 // default applies (unlike `.default()`, which would need the whole block spelled out).
 export const configSchema = z.object({
@@ -103,6 +125,8 @@ export const configSchema = z.object({
   agent: agentSchema.prefault({}),
   /** Request limits for the chat endpoint. */
   limits: limitsSchema.prefault({}),
+  /** Automatic knowledge files (`scratchrag learn`). */
+  learn: learnSchema.prefault({}),
   /** Optional, opt-in question log hook (see OnQuestion). */
   onQuestion: z
     .custom<OnQuestion>((value) => typeof value === "function", "must be a function")

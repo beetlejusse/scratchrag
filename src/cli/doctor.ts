@@ -9,6 +9,7 @@ import type { ScratchragConfig } from "../core/config";
 import { readIndexFile } from "../core/index-file";
 import { chatStream, embed, isQuotaExhausted, LlmApiError, RETRYABLE_STATUSES } from "../core/llm";
 import type { RagIndex } from "../core/types";
+import { lastLearned } from "../learn/learn";
 import { findConfigFile, loadConfigFile } from "./config-file";
 import { loadEnvFiles } from "./env";
 import { isGitIgnored } from "./git";
@@ -61,8 +62,19 @@ export async function runChecks(config: ScratchragConfig, cwd: string): Promise<
     if (config.embeddings.model !== "none") checks.push(await embeddingCheck(config, index));
   }
 
+  if (config.learn.enabled) checks.push(await learnCheck(config, cwd));
   checks.push(...siteChecks(config, cwd));
   return checks;
+}
+
+/** Whether learn has written knowledge files yet, and when. */
+async function learnCheck(config: ScratchragConfig, cwd: string): Promise<Check> {
+  const last = await lastLearned(cwd, config.knowledgeDir);
+  if (!last || last.files === 0) {
+    return warn("learn", "nothing learned yet: run npx scratchrag learn");
+  }
+  const day = last.createdAt.slice(0, 10);
+  return ok("learn", `${last.files} files in ${config.knowledgeDir}/learned/, last written ${day}`);
 }
 
 function indexCheck(index: RagIndex, config: ScratchragConfig, newestEdit: number): Check {

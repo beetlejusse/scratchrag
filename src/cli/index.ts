@@ -14,8 +14,9 @@ import { runInit } from "./init";
 const HELP = `Usage: scratchrag <command> [options]
 
 Commands:
-  init              Set up this Next.js site: config, chat route, knowledge templates
-  ingest            Parse the knowledge folder and write the index file
+  init              Set up this Next.js site: config, chat route, then learn and index
+  ingest            Refresh the learned knowledge (when sources changed), then write the index
+  learn             Rewrite the learned knowledge from your site, GitHub, blog and documents now
   doctor            Check the setup and the API key, and say how to fix problems
   eval              Score retrieval against <knowledgeDir>/eval.json
   ask "<question>"  Answer one question in the terminal with the agent (dev tool)
@@ -63,6 +64,9 @@ async function main(argv: string[]): Promise<number> {
       return runDoctor(cwd, values.config);
     case "ingest":
       await ingest(await loadConfig(), cwd);
+      return 0;
+    case "learn":
+      await ingest(await loadConfig(), cwd, { relearn: true });
       return 0;
     case "ask":
       await ask(await loadConfig(), cwd, positionals.slice(1).join(" "), {

@@ -26,6 +26,7 @@ import {
   ENV_EXAMPLE,
   evalFile,
   INLINE_LINES,
+  KNOWLEDGE_README,
   knowledgeFiles,
   routeFile,
   WIDGET_LINES,
@@ -143,18 +144,9 @@ export async function initProject(project: Project, answers: InitAnswers): Promi
     routeFile(up + configName.replace(/\.ts$/, "")),
   );
 
-  // Knowledge templates, unless the folder already has content.
-  const knowledgeDir = at(KNOWLEDGE_DIR);
-  const hasKnowledge =
-    existsSync(knowledgeDir) && readdirSync(knowledgeDir).some((f) => f.endsWith(".md"));
-  if (hasKnowledge) {
-    report.unchanged.push(`${KNOWLEDGE_DIR}/ (already has .md files)`);
-  } else {
-    for (const [name, content] of Object.entries(knowledgeFiles(answers))) {
-      await create(`${KNOWLEDGE_DIR}/${name}`, content);
-    }
-    await create(`${KNOWLEDGE_DIR}/eval.json`, evalFile(answers));
-  }
+  // The knowledge folder: `learn` fills knowledge/learned/ itself, so only a short guide goes
+  // here ("_" files are never part of the bot's knowledge).
+  await create(`${KNOWLEDGE_DIR}/_README.md`, KNOWLEDGE_README);
 
   // The API key goes in .env.local, which must stay out of git.
   await setEnvKey(project.root, answers.apiKey, report);
@@ -272,11 +264,12 @@ export async function runInit(cwd: string, flags: InitFlags): Promise<number> {
   const report = await initProject(project, answers);
   printReport(report);
 
-  // Build the index now, so the site can answer straight away.
+  // Learn about the owner and build the index now, so the site can answer straight away.
   let indexed = true;
   try {
     loadEnvFiles(cwd);
-    await ingest(await loadConfigFile(findConfigFile(cwd)), cwd);
+    const config = await loadConfigFile(findConfigFile(cwd));
+    await ingest(config, cwd, { relearn: true });
   } catch (error) {
     indexed = false;
     const message = error instanceof Error ? error.message : String(error);
@@ -285,8 +278,42 @@ export async function runInit(cwd: string, flags: InitFlags): Promise<number> {
     );
   }
 
+  // Nothing learned (no API key yet, or nothing found)? Starter files keep the bot useful.
+  if (!hasKnowledgeFiles(cwd)) {
+    const created = await writeStarterFiles(cwd, answers);
+    for (const file of created)
+      console.log(`  created  ${file} (a starter file: learn found nothing yet)`);
+  }
+
   printNextSteps(haveKey || answers.apiKey !== "");
   return indexed ? 0 : 1;
+}
+
+/** True when the knowledge folder (learned/ included) holds at least one knowledge file. */
+function hasKnowledgeFiles(root: string): boolean {
+  const dir = join(root, KNOWLEDGE_DIR);
+  if (!existsSync(dir)) return false;
+  return readdirSync(dir, { recursive: true }).some((entry) => {
+    const name = String(entry).replace(/\\/g, "/").split("/").at(-1) ?? "";
+    return name.endsWith(".md") && !name.startsWith("_");
+  });
+}
+
+/**
+ * Write the starter knowledge files (about and contact hold one true sentence each; the
+ * others only guidance in comments) without overwriting anything. Returns what was created.
+ */
+export async function writeStarterFiles(root: string, owner: InitAnswers): Promise<string[]> {
+  const created: string[] = [];
+  const files = { ...knowledgeFiles(owner), "eval.json": evalFile(owner) };
+  for (const [name, content] of Object.entries(files)) {
+    const path = join(root, KNOWLEDGE_DIR, name);
+    if (existsSync(path)) continue;
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content);
+    created.push(`${KNOWLEDGE_DIR}/${name}`);
+  }
+  return created;
 }
 
 function printReport(report: InitReport): void {
@@ -301,9 +328,13 @@ function printReport(report: InitReport): void {
 
 function printNextSteps(haveKey: boolean): void {
   const steps = [
-    ...(haveKey ? [] : [`Paste your API key into .env.local (free Gemini key: ${KEY_URL}).`]),
-    "Write about yourself in knowledge/*.md (the comments in each file say what to add),\n     then run: npx scratchrag ingest",
+    ...(haveKey
+      ? []
+      : [
+          `Paste your API key into .env.local (free Gemini key: ${KEY_URL}),\n     then run: npx scratchrag learn`,
+        ]),
     'Start your site (npm run dev) and press Ctrl+K, or click ">_ ask ai".',
+    "Nothing to write by hand: knowledge/learned/ is refreshed on every build from your site,\n     GitHub, blog and resume. Add your own .md files in knowledge/ for anything else.",
     "When you deploy, add LLM_API_KEY to your host's environment variables (e.g. Vercel).",
   ];
   console.log("Next steps:");
